@@ -1,17 +1,77 @@
-
 <!DOCTYPE html>
 <html lang="da">
 <head>
     <meta charset="UTF-8">
-    <title>Ottoman FakturaMonitor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FakturaMonitor</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script defer src="js/app.js"></script>
 </head>
 <body>
+<header>
+    <a class="brand" href="#home">FakturaMonitor</a>
+    <a id="nav" href="#history-section">Fakturaoversigt</a>
+</header>
+<main>
+    <div id="home">
+        <h1>Hold styr på dine indkøbspriser</h1>
+        <section id="drop-zone">
+            <svg width="64" height="76" viewBox="0 0 64 76" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M10 3H39L54 18V73H10Z M39 3V18H54"/>
+            </svg>
+            <h2>Træk din PDF-faktura hertil</h2>
+            <p>eller vælg en fil fra din computer</p>
+            <form id="upload-form">
+                <input id="file" type="file" accept=".pdf,application/pdf" hidden>
+                <button id="submit" type="button">Upload PDF</button>
+            </form>
+            <p class="muted">PDF · Maks. 10 MB</p>
+            <p id="selected"></p>
+            <p id="status" role="status" aria-live="polite">
+            </p>
+        </section>
+        <section id="history-section">
+            <h2>Senest uploadede fakturaer</h2>
+            <p class="muted">Fakturaer fra denne sidevisning – ikke gemt i databasen.</p>
+            <div id="history" class="cards"><p id="empty">Ingen fakturaer uploadet endnu.</p></div>
+        </section>
+    </div>
+<section id="result" hidden>
+    <h1 id="invoice-title">Faktura</h1>
+    <div id="details">
+    </div>
+    <div class="stats">
+        <div>Prisstigninger<strong>—</strong></div>
+        <div>Uændrede priser<strong>—</strong></div>
+        <div>Prisfald<strong>—</strong></div>
+        <div>Nye varer<strong>—</strong></div>
+    </div>
+    <p class="muted">Prissammenligning er endnu ikke implementeret.</p>
+    <div class="filters">
+        <button type="button">Alle varer</button>
+        <button disabled>Steget</button>
+        <button disabled>Faldet</button>
+        <button disabled>Nye varer</button>'</div>
+    <div class="scroll">
+        <table>
+            <thead>
+            <tr>
+                <th>Varenr.</th>
+                <th>Varenavn</th>
+                <th>Antal</th>
+                <th>Før</th>
+                <th>Nu</th>
+                <th>Prisændring</th>
+            </tr>
+            </thead>
+            <tbody id="lines">
 
-<h1>Ottoman FakturaMonitor</h1>
-
-<p id="status">Forbinder til backend...</p>
-
-<script src="js/app.js"></script>
-
+            </tbody>
+        </table>
+    </div>
+    <p>
+        <a href="#home">Tilbage til forsiden</a>
+    </p>
+</section>
+</main>
 </body>
 </html>
