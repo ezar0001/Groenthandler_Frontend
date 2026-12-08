@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prisændringer - Oversigt</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+        .badge {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.9em;
+            display: inline-block;
+        }
+        .increase {
+            background-color: #fdecea;
+            color: #c0392b;
+        }
+        .decrease {
+            background-color: #eafaf1;
+            color: #27ae60;
+        }
+        .unchanged {
+            background-color: #f0f0f0;
+            color: #7f8c8d;
+        }
+        .new-item {
+            background-color: #ebf5fb;
+            color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Visuelt overblik over prisændringer</h1>
+
+<table>
+    <thead>
+    <tr>
+        <th>Vare</th>
+        <th>Leverandør</th>
+        <th>Forrige pris</th>
+        <th>Seneste pris</th>
+        <th>Ændring</th>
+        <th>Seneste faktura</th>
+    </tr>
+    </thead>
+    <tbody id="price-table-body">
+    <tr><td colspan="6">Indlæser prisændringer...</td></tr>
+    </tbody>
+</table>
+
+<script>
+    async function fetchPriceChanges() {
+        const tbody = document.getElementById('price-table-body');
+
+        try {
+            const response = await fetch('http://localhost:8080/api/price-changes');
+            const data = await response.json();
+
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6">Ingen varer fundet i databasen.</td></tr>';
+                return;
+            }
+
+            data.forEach(item => {
+                let badgeHtml = '';
+                const oldPriceText = item.oldPrice !== null ? `${item.oldPrice.toFixed(2)} kr.` : '-';
+                const newPriceText = `${item.newPrice.toFixed(2)} kr.`;
+
+                if (item.status === 'INCREASE') {
+                    badgeHtml = `<span class="badge increase">▲ +${item.difference.toFixed(2)} kr. (Stigning)</span>`;
+                } else if (item.status === 'DECREASE') {
+                    badgeHtml = `<span class="badge decrease">▼ ${item.difference.toFixed(2)} kr. (Fald)</span>`;
+                } else if (item.status === 'UNCHANGED') {
+                    badgeHtml = `<span class="badge unchanged">– Uændret (0.00 kr.)</span>`;
+                } else {
+                    badgeHtml = `<span class="badge new-item">Ny vare (kun 1 faktura)</span>`;
+                }
+
+                const row = `
+                        <tr>
+                            <td><strong>${item.productName}</strong></td>
+                            <td>${item.supplierName}</td>
+                            <td>${oldPriceText}</td>
+                            <td>${newPriceText}</td>
+                            <td>${badgeHtml}</td>
+                            <td>${item.latestInvoiceDate ?? '-'}</td>
+                        </tr>
+                    `;
+                tbody.innerHTML += row;
+            });
+
+        } catch (error) {
+            console.error('Fejl ved hentning af prisændringer:', error);
+            tbody.innerHTML = '<tr><td colspan="6" style="color:red;">Kunne ikke hente data fra serveren.</td></tr>';
+        }
+    }
+
+    fetchPriceChanges();
+</script>
+
+</body>
+</html>
