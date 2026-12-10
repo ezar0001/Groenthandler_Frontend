@@ -1,11 +1,11 @@
-const endpoint = 'http://localhost:8080/api/invoices/upload';
+// API-endpoints
+const apiUrl = 'http://localhost:8080/api/invoices';
+const endpoint = `${apiUrl}/upload`;
 
 const fileInput = document.querySelector('#file');
 const status = document.querySelector('#status');
 const button = document.querySelector('#submit');
 const zone = document.querySelector('#drop-zone');
-
-const invoices = [];
 
 
 // Viser beskeder og fejlbeskeder
@@ -15,27 +15,103 @@ function message(text, error = false) {
 }
 
 
-// Navigation mellem forsiden og fakturasiden
-function navigate() {
+// US7 - Henter alle fakturaer fra databasen
+async function loadInvoices() {
+
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+        throw new Error('Kunne ikke hente fakturaerne.');
+    }
+
+    const invoices = await response.json();
+
+    const history = document.querySelector('#history');
+
+    history.replaceChildren();
+
+    // Hvis der ikke findes nogen fakturaer
+    if (invoices.length === 0) {
+
+        const empty = document.createElement('p');
+
+        empty.id = 'empty';
+        empty.textContent = 'Ingen fakturaer fundet.';
+
+        history.append(empty);
+
+        return;
+    }
+
+    // Viser alle gemte fakturaer
+    for (const invoice of invoices) {
+        addInvoice(invoice);
+    }
+}
+
+
+// US7 - Navigation mellem forsiden og fakturasiden
+async function navigate() {
+
     const match = location.hash.match(/^#invoice-(\d+)$/);
-    const invoice = match ? invoices[Number(match[1])] : null;
 
-    document.querySelector('#home').hidden = !!invoice;
-    document.querySelector('#result').hidden = !invoice;
-
+    const home = document.querySelector('#home');
+    const result = document.querySelector('#result');
     const nav = document.querySelector('#nav');
 
-    nav.textContent = invoice ? 'Forside' : 'Fakturaoversigt';
-    nav.href = invoice ? '#home' : '#history-section';
+    // Viser forsiden
+    if (!match) {
 
-    if (invoice) {
+        home.hidden = false;
+        result.hidden = true;
+
+        nav.textContent = 'Fakturaoversigt';
+        nav.href = '#history-section';
+
+        return;
+    }
+
+    // Henter fakturaens database-ID
+    const id = Number(match[1]);
+
+    try {
+
+        // Henter den valgte faktura fra backend
+        const response = await fetch(`${apiUrl}/${id}`);
+
+        if (!response.ok) {
+            throw new Error('Fakturaen kunne ikke findes.');
+        }
+
+        const invoice = await response.json();
+
+        // Undgår at vise en faktura, hvis brugeren
+        // har navigeret væk under hentningen
+        if (location.hash !== match[0]) {
+            return;
+        }
+
+        home.hidden = true;
+        result.hidden = false;
+
+        nav.textContent = 'Forside';
+        nav.href = '#home';
+
         renderInvoice(invoice);
+        setupEditing(invoice);
+
+    } catch (error) {
+
+        location.hash = 'home';
+
+        message(error.message, true);
     }
 }
 
 
 // Viser oplysninger om den valgte faktura
 function renderInvoice(result) {
+
     document.querySelector('#invoice-title').textContent =
         `Faktura #${result.invoiceNumber ?? 'ukendt'}`;
 
@@ -50,6 +126,7 @@ function renderInvoice(result) {
     lines.replaceChildren();
 
     for (const line of result.invoiceLines ?? []) {
+
         if (!line) {
             continue;
         }
@@ -66,46 +143,55 @@ function renderInvoice(result) {
         ];
 
         for (const value of values) {
-            row.insertCell().textContent = value ?? 'Ikke aflæst';
+
+            row.insertCell().textContent =
+                value ?? 'Ikke aflæst';
         }
     }
 }
 
 
-// Tilføjer en faktura til fakturaoversigten
-function addInvoice(result, file) {
-    const index = invoices.push(result) - 1;
+// US7 - Viser en gemt faktura i fakturaoversigten
+function addInvoice(result) {
 
     document.querySelector('#empty')?.remove();
 
     const card = document.createElement('article');
 
     const title = document.createElement('strong');
-    title.textContent = result.supplierName ?? 'Ukendt leverandør';
+
+    title.textContent =
+        result.supplierName ?? 'Ukendt leverandør';
 
     const info = document.createElement('p');
+
     info.textContent =
-        `Faktura #${result.invoiceNumber ?? 'ukendt'} · ${result.invoiceDate ?? file.name}`;
+        `Faktura #${result.invoiceNumber ?? 'ukendt'} · ${result.invoiceDate ?? 'Ukendt dato'}`;
 
     const note = document.createElement('p');
+
     note.className = 'muted';
     note.textContent = 'Prissammenligning afventer';
 
     const view = document.createElement('button');
+
     view.textContent = 'Se faktura';
 
+    // US7 - Bruger fakturaens database-ID
     view.addEventListener('click', () => {
-        location.hash = `invoice-${index}`;
+
+        location.hash = `invoice-${result.id}`;
     });
 
     card.append(title, info, note, view);
 
-    document.querySelector('#history').prepend(card);
+    document.querySelector('#history').append(card);
 }
 
 
-// Uploader PDF-fakturaen til backend
+// US1 - Uploader PDF-fakturaen til backend
 async function upload(file) {
+
     if (button.disabled || !file) {
         return;
     }
@@ -116,7 +202,12 @@ async function upload(file) {
         file.size === 0 ||
         file.size > 10 * 1024 * 1024
     ) {
-        message('Vælg en gyldig PDF på højst 10 MB.', true);
+
+        message(
+            'Vælg en gyldig PDF på højst 10 MB.',
+            true
+        );
+
         return;
     }
 
@@ -124,17 +215,20 @@ async function upload(file) {
     fileInput.disabled = true;
     button.textContent = 'Behandler…';
 
-    document.querySelector('#selected').textContent = file.name;
+    document.querySelector('#selected').textContent =
+        file.name;
 
     message('Fakturaen behandles. Vent venligst…');
 
     try {
+
         const data = new FormData();
 
         data.append('file', file);
 
         // Sender PDF-filen til backend
         const response = await fetch(endpoint, {
+
             method: 'POST',
             body: data
         });
@@ -142,28 +236,39 @@ async function upload(file) {
         const result = await response.json().catch(() => null);
 
         if (!response.ok) {
+
             throw new Error(
-                result?.message || `Serverfejl (${response.status})`
+                result?.message ||
+                `Serverfejl (${response.status})`
             );
         }
 
-        if (!result || !Array.isArray(result.invoiceLines)) {
-            throw new Error('Ugyldigt svar fra serveren.');
+        // US7 - Genindlæser fakturaerne fra databasen
+        try {
+
+            await loadInvoices();
+
+            message(
+                'Fakturaen er uploadet og gemt i databasen.'
+            );
+
+        } catch (error) {
+
+            message(
+                'Upload gennemført, men fakturaoversigten kunne ikke opdateres.',
+                true
+            );
         }
 
-        addInvoice(result, file);
-
-        message(
-            'Fakturaen er uploadet og aflæst. Kontrollér oplysningerne.'
-        );
-
     } catch (error) {
+
         message(
             error.message || 'Kunne ikke forbinde til backend.',
             true
         );
 
     } finally {
+
         button.disabled = false;
         fileInput.disabled = false;
         fileInput.value = '';
@@ -174,28 +279,37 @@ async function upload(file) {
 
 // Åbner filvælgeren
 button.addEventListener('click', () => {
+
     fileInput.click();
 });
 
 
 // Uploader den valgte fil
 fileInput.addEventListener('change', () => {
+
     upload(fileInput.files[0]);
 });
 
 
 // Drag and drop
 zone.addEventListener('dragover', e => {
+
     e.preventDefault();
+
     zone.classList.add('active');
 });
 
+
 zone.addEventListener('dragleave', () => {
+
     zone.classList.remove('active');
 });
 
+
 zone.addEventListener('drop', e => {
+
     e.preventDefault();
+
     zone.classList.remove('active');
 
     upload(e.dataTransfer.files[0]);
@@ -205,4 +319,78 @@ zone.addEventListener('drop', e => {
 // Håndterer navigation
 window.addEventListener('hashchange', navigate);
 
+
+// US7 - Henter gemte fakturaer ved opstart
+loadInvoices().catch(error => {
+
+    message(error.message, true);
+});
+
 navigate();
+
+// US7 - Manuel redigering af faktura
+function setupEditing(invoice) {
+    document.querySelector('#edit-controls')?.remove();
+    const controls = document.createElement('div');
+    controls.id = 'edit-controls';
+    const edit = document.createElement('button');
+    edit.textContent = 'Rediger faktura';
+    controls.append(edit);
+    document.querySelector('#invoice-title').after(controls);
+    edit.addEventListener('click', () => editInvoice(invoice, controls));
+}
+
+function editInvoice(invoice, controls) {
+    const table = document.querySelector('#lines');
+    const fields = ['productNumber', 'productName', 'quantity', 'unitPrice'];
+    const inputs = invoice.invoiceLines.map((line, index) => {
+        const row = table.rows[index];
+        return fields.map((field, i) => {
+            const input = document.createElement('input');
+            input.type = i >= 2 ? 'number' : 'text';
+            input.value = line[field] ?? '';
+            input.style.width = '100%';
+            input.setAttribute('aria-label', field);
+            if (i >= 2) { input.step = 'any'; input.min = '0'; }
+            row.cells[[0, 1, 2, 4][i]].replaceChildren(input);
+            return input;
+        });
+    });
+    const save = document.createElement('button');
+    save.textContent = 'Gem ændringer';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Annuller';
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+    controls.replaceChildren(save, cancel, feedback);
+    cancel.onclick = () => { renderInvoice(invoice); setupEditing(invoice); };
+    save.onclick = async () => {
+        const invoiceLines = inputs.map((row, i) => ({
+            id: invoice.invoiceLines[i].id,
+            productNumber: row[0].value.trim(),
+            productName: row[1].value.trim(),
+            quantity: row[2].value === '' ? null : Number(row[2].value),
+            unitPrice: row[3].value === '' ? null : Number(row[3].value)
+        }));
+        if (invoiceLines.some(l => !l.productName || !Number.isFinite(l.quantity) || l.quantity <= 0 || !Number.isFinite(l.unitPrice) || l.unitPrice < 0)) {
+            feedback.textContent = 'Kontrollér varenavn, antal og pris.';
+            return;
+        }
+        if (invoiceLines.some((l,i) => l.productName !== invoice.invoiceLines[i].productName) &&
+            !window.confirm('Ændring af et fælles varenavn kan også ændre navnet på andre fakturaer. Fortsæt?')) return;
+        save.disabled = cancel.disabled = true;
+        try {
+            const response = await fetch(`${apiUrl}/${invoice.id}`, {
+                method: 'PUT', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({invoiceLines})
+            });
+            if (!response.ok) throw new Error(`Rettelser kunne ikke gemmes (${response.status}).`);
+            const updated = await response.json();
+            if (location.hash === `#invoice-${invoice.id}`) {
+                renderInvoice(updated);
+                setupEditing(updated);
+            }
+        } catch (error) { feedback.textContent = error.message; }
+        finally { save.disabled = cancel.disabled = false; }
+    };
+}

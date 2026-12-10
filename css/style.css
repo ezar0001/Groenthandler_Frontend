@@ -181,3 +181,78 @@ th {
 #details {
     color: #526578;
 }
+/* US7 - Manuel redigering af faktura */
+
+#edit-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+/* Gem ændringer */
+#edit-controls button:first-child:not(:only-child) {
+    background: #15803d;
+    color: white;
+}
+
+#edit-controls button:first-child:not(:only-child):hover:not(:disabled) {
+    background: #166534;
+}
+
+/* Annuller */
+#edit-controls button:nth-child(2) {
+    background: #e2e8f0;
+    color: #142638;
+    border: 1px solid #cbd5e1;
+}
+
+#edit-controls button:nth-child(2):hover:not(:disabled) {
+    background: #cbd5e1;
+}
+
+/* Fejlbeskeder */
+#edit-controls p {
+    flex-basis: 100%;
+    color: #a52121;
+    font-weight: 500;
+    margin: 4px 0;
+}
+
+#edit-controls p:empty {
+    display: none;
+}
+
+/* Redigeringsfelter */
+#lines input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #142638;
+    font: inherit;
+}
+
+/* Varenummer */
+#lines td:nth-child(1) input {
+    min-width: 120px;
+}
+
+/* Varenavn */
+#lines td:nth-child(2) input {
+    min-width: 280px;
+}
+
+/* Antal og indkøbspris */
+#lines input[type="number"] {
+    min-width: 100px;
+}
+
+/* Aktivt indtastningsfelt */
+#lines input:focus {
+    outline: 2px solid #467ca8;
+    outline-offset: 1px;
+    border-color: #467ca8;
+}
