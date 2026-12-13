@@ -109,7 +109,6 @@ async function navigate() {
 }
 
 
-// Viser oplysninger om den valgte faktura
 function renderInvoice(result) {
 
     document.querySelector('#invoice-title').textContent =
@@ -133,20 +132,142 @@ function renderInvoice(result) {
 
         const row = lines.insertRow();
 
+        row.dataset.priceStatus = line.priceStatus ?? '';
+
         const values = [
             line.productNumber ?? line.productCode,
             line.productName,
             line.quantity,
-            '—',
-            line.unitPrice,
-            '—'
+            formatPrice(line.previousPrice),
+            formatPrice(line.unitPrice)
         ];
 
         for (const value of values) {
-
             row.insertCell().textContent =
                 value ?? 'Ikke aflæst';
         }
+
+        const changeCell = row.insertCell();
+
+        renderPriceChange(changeCell, line);
+    }
+
+    updatePriceSummary(result.invoiceLines ?? []);
+
+    filterProducts('ALL');
+
+    document.querySelectorAll('.filters button').forEach(button => {
+        button.disabled = false;
+    });
+}
+
+
+
+function updatePriceSummary(invoiceLines) {
+
+    const counts = {
+        INCREASE: 0,
+        UNCHANGED: 0,
+        DECREASE: 0,
+        NEW: 0
+    };
+
+    for (const line of invoiceLines) {
+
+        if (line && Object.hasOwn(counts, line.priceStatus)) {
+            counts[line.priceStatus]++;
+        }
+    }
+
+    document.querySelector('#increase-count').textContent =
+        counts.INCREASE;
+
+    document.querySelector('#unchanged-count').textContent =
+        counts.UNCHANGED;
+
+    document.querySelector('#decrease-count').textContent =
+        counts.DECREASE;
+
+    document.querySelector('#new-count').textContent =
+        counts.NEW;
+}
+
+function filterProducts(filter) {
+
+    const rows = document.querySelectorAll('#lines tr');
+
+    for (const row of rows) {
+
+        row.hidden =
+            filter !== 'ALL' &&
+            row.dataset.priceStatus !== filter;
+    }
+
+    const buttons = document.querySelectorAll('.filters button');
+
+    for (const button of buttons) {
+
+        button.setAttribute(
+            'aria-pressed',
+            button.dataset.filter === filter
+        );
+    }
+}
+
+function formatPrice (price){
+    if(price==null){
+        return '_';
+    }
+
+    return Number (price).toLocaleString('da-DK', {minimumFractionDigits:2, maximumFractionDigits:4})
+}
+
+function renderPriceChange(cell, line) {
+
+    switch (line.priceStatus) {
+
+        case 'INCREASE':
+            cell.classList.add('price-increase');
+            break;
+
+        case 'DECREASE':
+            cell.classList.add('price-decrease');
+            break;
+
+        case 'UNCHANGED':
+            cell.classList.add('price-unchanged');
+            cell.textContent = 'Uændret';
+            return;
+
+        case 'NEW':
+            cell.classList.add('price-new');
+            cell.textContent = 'Ny vare';
+            return;
+
+        default:
+            cell.textContent = '—';
+            return;
+    }
+
+    if (line.priceDifference == null) {
+        cell.textContent = '—';
+        return;
+    }
+
+    const difference = Number(line.priceDifference);
+    const previousPrice = Number(line.previousPrice);
+
+    const sign = difference > 0 ? '+' : '';
+
+    cell.textContent = `${sign}${formatPrice(difference)}`;
+
+    if (previousPrice > 0) {
+
+        const percentage =
+            (difference / previousPrice) * 100;
+
+        cell.textContent +=
+            ` (${sign}${percentage.toFixed(2)}%)`;
     }
 }
 
@@ -326,6 +447,15 @@ loadInvoices().catch(error => {
     message(error.message, true);
 });
 
+document.querySelectorAll('.filters button').forEach(button => {
+
+    button.addEventListener('click', () => {
+
+        filterProducts(button.dataset.filter);
+
+    });
+});
+
 navigate();
 
 // US7 - Manuel redigering af faktura
@@ -341,6 +471,11 @@ function setupEditing(invoice) {
 }
 
 function editInvoice(invoice, controls) {
+    filterProducts('ALL');
+
+    document.querySelectorAll('.filters button').forEach(button => {
+        button.disabled = true;
+    });
     const table = document.querySelector('#lines');
     const fields = ['productNumber', 'productName', 'quantity', 'unitPrice'];
     const inputs = invoice.invoiceLines.map((line, index) => {

@@ -13,6 +13,26 @@ body {
     font: 16px system-ui, sans-serif;
 }
 
+.price-increase {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.price-decrease {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.price-unchanged {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.price-new {
+    color: #64748b;
+    font-weight: 600;
+}
+
 header {
     background: #cbe3f8;
     padding: 22px max(24px, calc((100% - 1100px) / 2));
@@ -255,4 +275,18 @@ th {
     outline: 2px solid #467ca8;
     outline-offset: 1px;
     border-color: #467ca8;
+}
+
+.filters button[aria-pressed="true"] {
+    background: #28669e;
+    color: white;
+}
+
+.filters button:hover:not(:disabled):not([aria-pressed="true"]) {
+    background: #cbe3f8;
+}
+
+.filters button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

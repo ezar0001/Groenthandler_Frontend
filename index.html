@@ -58,21 +58,48 @@
         <div id="details"></div>
 
         <div class="stats">
-            <div>Prisstigninger<strong>—</strong></div>
-            <div>Uændrede priser<strong>—</strong></div>
-            <div>Prisfald<strong>—</strong></div>
-            <div>Nye varer<strong>—</strong></div>
+            <div>
+                Prisstigninger
+                <strong id="increase-count" class="price-increase">0</strong>
+            </div>
+
+            <div>
+                Uændrede priser
+                <strong id="unchanged-count" class="price-unchanged">0</strong>
+            </div>
+
+            <div>
+                Prisfald
+                <strong id="decrease-count" class="price-decrease">0</strong>
+            </div>
+
+            <div>
+                Nye varer
+                <strong id="new-count" class="price-new">0</strong>
+            </div>
         </div>
 
-        <p class="muted">
-            Prissammenligning er endnu ikke implementeret.
-        </p>
 
         <div class="filters">
-            <button type="button">Alle varer</button>
-            <button disabled>Steget</button>
-            <button disabled>Faldet</button>
-            <button disabled>Nye varer</button>
+            <button type="button" data-filter="ALL" aria-pressed="true">
+                Alle varer
+            </button>
+
+            <button type="button" data-filter="INCREASE" aria-pressed="false">
+                Steget
+            </button>
+
+            <button type="button" data-filter="UNCHANGED" aria-pressed="false">
+                Uændret
+            </button>
+
+            <button type="button" data-filter="DECREASE" aria-pressed="false">
+                Faldet
+            </button>
+
+            <button type="button" data-filter="NEW" aria-pressed="false">
+                Nye varer
+            </button>
         </div>
 
         <div class="scroll">
