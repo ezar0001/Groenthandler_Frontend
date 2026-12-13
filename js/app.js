@@ -163,9 +163,21 @@ function renderInvoice(result) {
             formatPrice(line.unitPrice)
         ];
 
-        for (const value of values) {
-            row.insertCell().textContent =
-                value ?? 'Ikke aflæst';
+        for (const [index, value] of values.entries()) {
+
+            const cell = row.insertCell();
+
+            if (index === 1 && line.productId != null) {
+                const link = document.createElement('a');
+
+                link.href = `#product-${line.productId}`;
+                link.className = 'product-link';
+                link.textContent = value ?? 'Ikke aflæst';
+
+                cell.append(link);
+            } else {
+                cell.textContent = value ?? 'Ikke aflæst';
+            }
         }
 
         const changeCell = row.insertCell();
@@ -177,7 +189,7 @@ function renderInvoice(result) {
 
     filterProducts('ALL');
 
-    document.querySelectorAll('.filters button').forEach(button => {
+    document.querySelectorAll('#result .filters button').forEach(button => {
         button.disabled = false;
     });
 }
@@ -224,7 +236,7 @@ function filterProducts(filter) {
             row.dataset.priceStatus !== filter;
     }
 
-    const buttons = document.querySelectorAll('.filters button');
+    const buttons = document.querySelectorAll('#result .filters button');
 
     for (const button of buttons) {
 
@@ -470,7 +482,7 @@ loadInvoices().catch(error => {
     message(error.message, true);
 });
 
-document.querySelectorAll('.filters button').forEach(button => {
+document.querySelectorAll('#result .filters button').forEach(button => {
 
     button.addEventListener('click', () => {
 
@@ -496,7 +508,7 @@ function setupEditing(invoice) {
 function editInvoice(invoice, controls) {
     filterProducts('ALL');
 
-    document.querySelectorAll('.filters button').forEach(button => {
+    document.querySelectorAll('#result .filters button').forEach(button => {
         button.disabled = true;
     });
     const table = document.querySelector('#lines');
