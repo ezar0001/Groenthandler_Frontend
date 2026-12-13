@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FakturaMonitor</title>
     <link rel="stylesheet" href="css/style.css">
+    <script defer src="js/price-history.js"></script>
     <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -120,6 +121,51 @@
         </div>
 
         <p>
+            <a href="#home">Tilbage til forsiden</a>
+        </p>
+    </section>
+
+    <section id="product-detail" hidden>
+        <h1 id="product-title">Vare</h1>
+        <div id="product-meta"></div>
+
+        <div class="stats">
+            <div>Seneste pris<strong id="ph-latest-price">—</strong></div>
+            <div>Laveste pris<strong id="ph-min-price">—</strong></div>
+            <div>Højeste pris<strong id="ph-max-price">—</strong></div>
+            <div>Udvikling<strong id="ph-change">—</strong></div>
+        </div>
+
+        <div id="price-history-filters" class="filters" role="group" aria-label="Filtrer prishistorik på tidsperiode">
+            <button type="button" data-period="3m" aria-pressed="false">3 mdr.</button>
+            <button type="button" data-period="6m" aria-pressed="false">6 mdr.</button>
+            <button type="button" data-period="1y" aria-pressed="false">1 år</button>
+            <button type="button" data-period="all" class="active" aria-pressed="true">Alle</button>
+        </div>
+
+        <p id="price-history-status" class="muted" role="status" aria-live="polite"></p>
+
+        <div id="price-history-chart" class="chart-card"></div>
+
+        <h2>Prishistorik</h2>
+        <div class="scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Fakturadato</th>
+                    <th>Fakturanr.</th>
+                    <th>Leverandør</th>
+                    <th>Indkøbspris</th>
+                    <th>Ændring</th>
+                    <th>Antal</th>
+                </tr>
+                </thead>
+                <tbody id="price-history-rows"></tbody>
+            </table>
+        </div>
+
+        <p class="product-nav">
+            <a id="product-back-invoice" href="#home" hidden>Tilbage til faktura</a>
             <a href="#home">Tilbage til forsiden</a>
         </p>
     </section>
