@@ -50,6 +50,7 @@
         .new-item {
             background-color: #ebf5fb;
             color: #2980b9;
+            margin-left: 8px;
         }
     </style>
 </head>
@@ -89,27 +90,31 @@
             }
 
             data.forEach(item => {
-                let badgeHtml = '';
+                const isNew = item.isNewProduct || item.newProduct || item.status === 'NEW' || item.oldPrice === null;
+
+                let nameBadgeHtml = '';
+                let changeHtml = '';
                 const oldPriceText = item.oldPrice !== null ? `${item.oldPrice.toFixed(2)} kr.` : '-';
                 const newPriceText = `${item.newPrice.toFixed(2)} kr.`;
 
-                if (item.status === 'INCREASE') {
-                    badgeHtml = `<span class="badge increase">▲ +${item.difference.toFixed(2)} kr. (Stigning)</span>`;
+                if (isNew) {
+                    nameBadgeHtml = `<span class="badge new-item">Ny vare</span>`;
+                    changeHtml = 'N/A';
+                } else if (item.status === 'INCREASE') {
+                    changeHtml = `<span class="badge increase">▲ +${item.difference.toFixed(2)} kr. (Stigning)</span>`;
                 } else if (item.status === 'DECREASE') {
-                    badgeHtml = `<span class="badge decrease">▼ ${item.difference.toFixed(2)} kr. (Fald)</span>`;
-                } else if (item.status === 'UNCHANGED') {
-                    badgeHtml = `<span class="badge unchanged">– Uændret (0.00 kr.)</span>`;
+                    changeHtml = `<span class="badge decrease">▼ ${item.difference.toFixed(2)} kr. (Fald)</span>`;
                 } else {
-                    badgeHtml = `<span class="badge new-item">Ny vare (kun 1 faktura)</span>`;
+                    changeHtml = `<span class="badge unchanged">– Uændret (0.00 kr.)</span>`;
                 }
 
                 const row = `
                         <tr>
-                            <td><strong>${item.productName}</strong></td>
+                            <td><strong>${item.productName}</strong>${nameBadgeHtml}</td>
                             <td>${item.supplierName}</td>
                             <td>${oldPriceText}</td>
                             <td>${newPriceText}</td>
-                            <td>${badgeHtml}</td>
+                            <td>${changeHtml}</td>
                             <td>${item.latestInvoiceDate ?? '-'}</td>
                         </tr>
                     `;
