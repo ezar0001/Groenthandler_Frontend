@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leverandører – FakturaMonitor</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/suppliers.css">
+    <script defer src="js/suppliers.js"></script>
+</head>
+<body>
+<header>
+    <a class="brand" href="index.html">FakturaMonitor</a>
+    <nav class="supplier-nav">
+        <a href="index.html#history-section">Fakturaoversigt</a>
+        <a href="suppliers.html" aria-current="page">Leverandører</a>
+    </nav>
+</header>
+<main>
+    <h1>Leverandøroversigt</h1>
+    <p>Vælg en leverandør for at se varer og tidligere fakturaer.</p>
+    <p id="supplier-status" role="status"></p>
+    <div id="supplier-list" class="cards"></div>
+    <section id="supplier-details" hidden>
+        <h2 id="supplier-name"></h2>
+        <h3>Varer</h3>
+        <div id="supplier-products"></div>
+        <h3>Tidligere fakturaer</h3>
+        <div id="supplier-invoices"></div>
+    </section>
+</main>
+</body>
+</html>

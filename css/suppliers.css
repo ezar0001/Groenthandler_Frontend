@@ -1,0 +1,21 @@
+.supplier-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+#supplier-details {
+    margin-top: 32px;
+}
+
+#supplier-details h3 {
+    margin-top: 24px;
+}
+
+#supplier-list button[aria-pressed="true"] {
+    background: #142638;
+}
+
+#supplier-status {
+    min-height: 24px;
+}
