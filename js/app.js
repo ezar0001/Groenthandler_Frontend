@@ -43,18 +43,52 @@ async function loadInvoices() {
     }
 }
 
-// US7 - Navigation mellem forsiden og fakturasiden
+
+// US7 - Navigation mellem forsiden, fakturasiden og varedetaljesiden (US9)
 async function navigate() {
     const match = location.hash.match(/^#invoice-(\d+)$/);
+    const productMatch = location.hash.match(/^#product-(\d+)$/);
 
     const home = document.querySelector('#home');
     const result = document.querySelector('#result');
+    const productDetail = document.querySelector('#product-detail');
     const nav = document.querySelector('#nav');
+
+    // US9 - Viser varens detaljeside med prishistorik
+    if (productMatch) {
+
+        const productId = Number(productMatch[1]);
+
+        try {
+
+            home.hidden = true;
+            result.hidden = true;
+            if (productDetail) {
+                productDetail.hidden = false;
+            }
+
+            nav.textContent = 'Forside';
+            nav.href = '#home';
+
+            await window.priceHistory.loadProductPriceHistory(productId);
+
+        } catch (error) {
+
+            location.hash = 'home';
+
+            message(error.message, true);
+        }
+
+        return;
+    }
 
     // Viser forsiden
     if (!match) {
         home.hidden = false;
         result.hidden = true;
+        if (productDetail) {
+            productDetail.hidden = true;
+        }
 
         nav.textContent = 'Fakturaoversigt';
         nav.href = '#history-section';
@@ -80,9 +114,14 @@ async function navigate() {
         }
         home.hidden = true;
         result.hidden = false;
+        if (productDetail) {
+            productDetail.hidden = true;
+        }
 
         nav.textContent = 'Forside';
         nav.href = '#home';
+
+        window.priceHistory?.rememberInvoiceHash(location.hash);
 
         renderInvoice(invoice);
         setupEditing(invoice);
@@ -123,9 +162,20 @@ function renderInvoice(result) {
             '—'
         ];
 
-        for (const value of values) {
-            row.insertCell().textContent =
-                value ?? 'Ikke aflæst';
+        for (const [index, value] of values.entries()) {
+
+            const cell = row.insertCell();
+
+            if (index === 1 && line.productId != null) {
+                const link = document.createElement('a');
+                link.href = `#product-${line.productId}`;
+                link.className = 'product-link';
+                link.title = 'Se prishistorik for denne vare';
+                link.textContent = value ?? 'Ikke aflæst';
+                cell.append(link);
+            } else {
+                cell.textContent = value ?? 'Ikke aflæst';
+            }
         }
     }
 }
