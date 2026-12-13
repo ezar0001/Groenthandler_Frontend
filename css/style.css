@@ -181,6 +181,7 @@ th {
 #details {
     color: #526578;
 }
+
 /* US7 - Manuel redigering af faktura */
 
 #edit-controls {
@@ -257,6 +258,15 @@ th {
     border-color: #467ca8;
 }
 
+/* Slet faktura */
+button.delete-invoice {
+    background: #b91c1c;
+    color: white;
+    margin-left: 0;
+}
+
+button.delete-invoice:hover:not(:disabled) {
+    background: #991b1b;
 /* US9 - Prishistorik */
 
 .product-link {

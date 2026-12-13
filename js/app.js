@@ -7,23 +7,19 @@ const status = document.querySelector('#status');
 const button = document.querySelector('#submit');
 const zone = document.querySelector('#drop-zone');
 
-
 // Viser beskeder og fejlbeskeder
 function message(text, error = false) {
     status.textContent = text;
     status.classList.toggle('error', error);
 }
 
-
 // US7 - Henter alle fakturaer fra databasen
 async function loadInvoices() {
-
     const response = await fetch(apiUrl);
 
     if (!response.ok) {
         throw new Error('Kunne ikke hente fakturaerne.');
     }
-
     const invoices = await response.json();
 
     const history = document.querySelector('#history');
@@ -32,7 +28,6 @@ async function loadInvoices() {
 
     // Hvis der ikke findes nogen fakturaer
     if (invoices.length === 0) {
-
         const empty = document.createElement('p');
 
         empty.id = 'empty';
@@ -42,7 +37,6 @@ async function loadInvoices() {
 
         return;
     }
-
     // Viser alle gemte fakturaer
     for (const invoice of invoices) {
         addInvoice(invoice);
@@ -52,7 +46,6 @@ async function loadInvoices() {
 
 // US7 - Navigation mellem forsiden, fakturasiden og varedetaljesiden (US9)
 async function navigate() {
-
     const match = location.hash.match(/^#invoice-(\d+)$/);
     const productMatch = location.hash.match(/^#product-(\d+)$/);
 
@@ -91,7 +84,6 @@ async function navigate() {
 
     // Viser forsiden
     if (!match) {
-
         home.hidden = false;
         result.hidden = true;
         if (productDetail) {
@@ -103,19 +95,16 @@ async function navigate() {
 
         return;
     }
-
     // Henter fakturaens database-ID
     const id = Number(match[1]);
 
     try {
-
         // Henter den valgte faktura fra backend
         const response = await fetch(`${apiUrl}/${id}`);
 
         if (!response.ok) {
             throw new Error('Fakturaen kunne ikke findes.');
         }
-
         const invoice = await response.json();
 
         // Undgår at vise en faktura, hvis brugeren
@@ -123,7 +112,6 @@ async function navigate() {
         if (location.hash !== match[0]) {
             return;
         }
-
         home.hidden = true;
         result.hidden = false;
         if (productDetail) {
@@ -137,19 +125,15 @@ async function navigate() {
 
         renderInvoice(invoice);
         setupEditing(invoice);
-
     } catch (error) {
-
         location.hash = 'home';
 
         message(error.message, true);
     }
 }
 
-
 // Viser oplysninger om den valgte faktura
 function renderInvoice(result) {
-
     document.querySelector('#invoice-title').textContent =
         `Faktura #${result.invoiceNumber ?? 'ukendt'}`;
 
@@ -164,11 +148,9 @@ function renderInvoice(result) {
     lines.replaceChildren();
 
     for (const line of result.invoiceLines ?? []) {
-
         if (!line) {
             continue;
         }
-
         const row = lines.insertRow();
 
         const values = [
@@ -198,10 +180,8 @@ function renderInvoice(result) {
     }
 }
 
-
 // US7 - Viser en gemt faktura i fakturaoversigten
 function addInvoice(result) {
-
     document.querySelector('#empty')?.remove();
 
     const card = document.createElement('article');
@@ -227,30 +207,59 @@ function addInvoice(result) {
 
     // US7 - Bruger fakturaens database-ID
     view.addEventListener('click', () => {
-
         location.hash = `invoice-${result.id}`;
     });
 
-    card.append(title, info, note, view);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'delete-invoice';
+    remove.textContent = 'Slet faktura';
 
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+
+    remove.onclick = async () => {
+        if (!confirm(`Vil du permanent slette faktura #${result.invoiceNumber}?`)) {
+            return;
+        }
+        remove.disabled = true;
+
+        try {
+            const response = await fetch(`${apiUrl}/${result.id}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Sletning mislykkedes (${response.status}).`);
+            }
+            card.remove();
+            await loadInvoices();
+        } catch (error) {
+            feedback.textContent = error.message;
+
+            if (!card.isConnected) {
+                message('Opdater fakturaoversigten.', true);
+            }
+        } finally {
+            remove.disabled = false;
+        }
+    };
+
+    card.append(title, info, note, view, remove, feedback);
     document.querySelector('#history').append(card);
 }
 
-
 // US1 - Uploader PDF-fakturaen til backend
 async function upload(file) {
-
     if (button.disabled || !file) {
         return;
     }
-
     // Kontrollerer filtype og filstørrelse
     if (
         !file.name.toLowerCase().endsWith('.pdf') ||
         file.size === 0 ||
         file.size > 10 * 1024 * 1024
     ) {
-
         message(
             'Vælg en gyldig PDF på højst 10 MB.',
             true
@@ -258,7 +267,6 @@ async function upload(file) {
 
         return;
     }
-
     button.disabled = true;
     fileInput.disabled = true;
     button.textContent = 'Behandler…';
@@ -269,14 +277,12 @@ async function upload(file) {
     message('Fakturaen behandles. Vent venligst…');
 
     try {
-
         const data = new FormData();
 
         data.append('file', file);
 
         // Sender PDF-filen til backend
         const response = await fetch(endpoint, {
-
             method: 'POST',
             body: data
         });
@@ -284,39 +290,30 @@ async function upload(file) {
         const result = await response.json().catch(() => null);
 
         if (!response.ok) {
-
             throw new Error(
                 result?.message ||
                 `Serverfejl (${response.status})`
             );
         }
-
         // US7 - Genindlæser fakturaerne fra databasen
         try {
-
             await loadInvoices();
 
             message(
                 'Fakturaen er uploadet og gemt i databasen.'
             );
-
         } catch (error) {
-
             message(
                 'Upload gennemført, men fakturaoversigten kunne ikke opdateres.',
                 true
             );
         }
-
     } catch (error) {
-
         message(
             error.message || 'Kunne ikke forbinde til backend.',
             true
         );
-
     } finally {
-
         button.disabled = false;
         fileInput.disabled = false;
         fileInput.value = '';
@@ -324,38 +321,28 @@ async function upload(file) {
     }
 }
 
-
 // Åbner filvælgeren
 button.addEventListener('click', () => {
-
     fileInput.click();
 });
 
-
 // Uploader den valgte fil
 fileInput.addEventListener('change', () => {
-
     upload(fileInput.files[0]);
 });
 
-
 // Drag and drop
 zone.addEventListener('dragover', e => {
-
     e.preventDefault();
 
     zone.classList.add('active');
 });
 
-
 zone.addEventListener('dragleave', () => {
-
     zone.classList.remove('active');
 });
 
-
 zone.addEventListener('drop', e => {
-
     e.preventDefault();
 
     zone.classList.remove('active');
@@ -363,14 +350,11 @@ zone.addEventListener('drop', e => {
     upload(e.dataTransfer.files[0]);
 });
 
-
 // Håndterer navigation
 window.addEventListener('hashchange', navigate);
 
-
 // US7 - Henter gemte fakturaer ved opstart
 loadInvoices().catch(error => {
-
     message(error.message, true);
 });
 
@@ -399,7 +383,10 @@ function editInvoice(invoice, controls) {
             input.value = line[field] ?? '';
             input.style.width = '100%';
             input.setAttribute('aria-label', field);
-            if (i >= 2) { input.step = 'any'; input.min = '0'; }
+            if (i >= 2) {
+                input.step = 'any';
+                input.min = '0';
+            }
             row.cells[[0, 1, 2, 4][i]].replaceChildren(input);
             return input;
         });
@@ -411,7 +398,10 @@ function editInvoice(invoice, controls) {
     const feedback = document.createElement('p');
     feedback.setAttribute('role', 'status');
     controls.replaceChildren(save, cancel, feedback);
-    cancel.onclick = () => { renderInvoice(invoice); setupEditing(invoice); };
+    cancel.onclick = () => {
+        renderInvoice(invoice);
+        setupEditing(invoice);
+    };
     save.onclick = async () => {
         const invoiceLines = inputs.map((row, i) => ({
             id: invoice.invoiceLines[i].id,
@@ -420,25 +410,41 @@ function editInvoice(invoice, controls) {
             quantity: row[2].value === '' ? null : Number(row[2].value),
             unitPrice: row[3].value === '' ? null : Number(row[3].value)
         }));
-        if (invoiceLines.some(l => !l.productName || !Number.isFinite(l.quantity) || l.quantity <= 0 || !Number.isFinite(l.unitPrice) || l.unitPrice < 0)) {
+        if (invoiceLines.some(l =>
+            !l.productName ||
+            !Number.isFinite(l.quantity) ||
+            l.quantity <= 0 ||
+            !Number.isFinite(l.unitPrice) ||
+            l.unitPrice < 0
+        )) {
             feedback.textContent = 'Kontrollér varenavn, antal og pris.';
             return;
         }
-        if (invoiceLines.some((l,i) => l.productName !== invoice.invoiceLines[i].productName) &&
-            !window.confirm('Ændring af et fælles varenavn kan også ændre navnet på andre fakturaer. Fortsæt?')) return;
+        if (invoiceLines.some((l, i) => l.productName !== invoice.invoiceLines[i].productName) &&
+            !window.confirm('Ændring af et fælles varenavn kan også ændre navnet på andre fakturaer. Fortsæt?')) {
+            return;
+        }
         save.disabled = cancel.disabled = true;
         try {
             const response = await fetch(`${apiUrl}/${invoice.id}`, {
-                method: 'PUT', headers: {'Content-Type': 'application/json'},
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify({invoiceLines})
             });
-            if (!response.ok) throw new Error(`Rettelser kunne ikke gemmes (${response.status}).`);
+            if (!response.ok) {
+                throw new Error(`Rettelser kunne ikke gemmes (${response.status}).`);
+            }
             const updated = await response.json();
             if (location.hash === `#invoice-${invoice.id}`) {
                 renderInvoice(updated);
                 setupEditing(updated);
             }
-        } catch (error) { feedback.textContent = error.message; }
-        finally { save.disabled = cancel.disabled = false; }
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            save.disabled = cancel.disabled = false;
+        }
     };
 }
