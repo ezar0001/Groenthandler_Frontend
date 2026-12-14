@@ -277,30 +277,30 @@ function renderPriceChange(cell, line) {
             cell.textContent = 'Ny vare';
             return;
 
+        case 'NOT_COMPARABLE':
+            cell.classList.add('price-new');
+            cell.textContent = 'Kan ikke sammenlignes';
+            return;
+
         default:
             cell.textContent = '—';
             return;
     }
 
-    if (line.priceDifference == null) {
+    const difference = line.priceDifference;
+
+    if (difference == null) {
         cell.textContent = '—';
         return;
     }
-
-    const difference = Number(line.priceDifference);
-    const previousPrice = Number(line.previousPrice);
 
     const sign = difference > 0 ? '+' : '';
 
     cell.textContent = `${sign}${formatPrice(difference)}`;
 
-    if (previousPrice > 0) {
-
-        const percentage =
-            (difference / previousPrice) * 100;
-
+    if (line.pricePercentage != null) {
         cell.textContent +=
-            ` (${sign}${percentage.toFixed(2)}%)`;
+            ` (${sign}${Number(line.pricePercentage).toFixed(2)}%)`;
     }
 }
 
