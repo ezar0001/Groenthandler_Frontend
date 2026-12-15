@@ -1,10 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="da">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FakturaMonitor</title>
+
     <link rel="stylesheet" href="css/style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/utils.js"></script>
+    <script defer src="js/home.js"></script>
+    <script defer src="js/invoice.js"></script>
     <script defer src="js/price-history.js"></script>
     <script defer src="js/app.js"></script>
 </head>
@@ -29,11 +36,11 @@
             <h2>Træk din PDF-faktura hertil</h2>
             <p>eller vælg en fil fra din computer</p>
 
-            <form id="upload-form">
+            <div id="upload-form">
                 <input id="file" type="file"
                        accept=".pdf,application/pdf" hidden>
                 <button id="submit" type="button">Upload PDF</button>
-            </form>
+            </div>
 
             <p class="muted">PDF · Maks. 10 MB</p>
             <p id="selected"></p>
@@ -58,6 +65,13 @@
 
         <div id="details"></div>
 
+        <div id="edit-controls">
+            <button id="edit-invoice" type="button">Rediger faktura</button>
+            <button id="save-invoice" type="button" hidden>Gem ændringer</button>
+            <button id="cancel-edit" type="button" hidden>Annuller</button>
+            <p id="edit-feedback" role="status"></p>
+        </div>
+
         <div class="stats">
             <div>
                 Prisstigninger
@@ -79,7 +93,6 @@
                 <strong id="new-count" class="price-new">0</strong>
             </div>
         </div>
-
 
         <div class="filters">
             <button type="button" data-filter="ALL" aria-pressed="true">
@@ -136,18 +149,22 @@
             <div>Udvikling<strong id="ph-change">—</strong></div>
         </div>
 
-        <div id="price-history-filters" class="filters" role="group" aria-label="Filtrer prishistorik på tidsperiode">
+        <div id="price-history-filters" class="filters"
+             role="group" aria-label="Filtrer prishistorik på tidsperiode">
+
             <button type="button" data-period="3m" aria-pressed="false">3 mdr.</button>
             <button type="button" data-period="6m" aria-pressed="false">6 mdr.</button>
             <button type="button" data-period="1y" aria-pressed="false">1 år</button>
-            <button type="button" data-period="all" class="active" aria-pressed="true">Alle</button>
+            <button type="button" data-period="all" aria-pressed="true">Alle</button>
         </div>
 
-        <p id="price-history-status" class="muted" role="status" aria-live="polite"></p>
+        <p id="price-history-status" class="muted"
+           role="status" aria-live="polite"></p>
 
         <div id="price-history-chart" class="chart-card"></div>
 
         <h2>Prishistorik</h2>
+
         <div class="scroll">
             <table>
                 <thead>
@@ -160,6 +177,7 @@
                     <th>Antal</th>
                 </tr>
                 </thead>
+
                 <tbody id="price-history-rows"></tbody>
             </table>
         </div>
