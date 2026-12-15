@@ -50,58 +50,79 @@
         }
     }
 
-    function renderStats(entries) {
+    function renderStats(entries, comparison, comparableSeries) {
+
         const latestEl = document.querySelector('#ph-latest-price');
         const minEl = document.querySelector('#ph-min-price');
         const maxEl = document.querySelector('#ph-max-price');
         const changeEl = document.querySelector('#ph-change');
 
-        if (!entries || entries.length === 0) {
-            latestEl.textContent = '—';
-            minEl.textContent = '—';
-            maxEl.textContent = '—';
-            changeEl.textContent = '—';
-            changeEl.className = '';
+        latestEl.textContent = '—';
+        minEl.textContent = '—';
+        maxEl.textContent = '—';
+        changeEl.textContent = '—';
+        changeEl.className = '';
+
+        if (entries.length === 0) {
             return;
         }
 
-        const currency = entries[entries.length - 1].currency;
-        const prices = entries.map(e => Number(e.unitPrice)).filter(Number.isFinite);
-        const firstPrice = prices[0];
-        const latestPrice = prices[prices.length - 1];
-        const minPrice = Math.min(...prices);
-        const maxPrice = Math.max(...prices);
+        const latest = entries[entries.length - 1];
 
-        latestEl.textContent = formatPrice(latestPrice, currency);
-        minEl.textContent = formatPrice(minPrice, currency);
-        maxEl.textContent = formatPrice(maxPrice, currency);
+        latestEl.textContent = formatPrice(latest.unitPrice, latest.currency
+        );
 
-        if (prices.length < 2) {
-            changeEl.textContent = '—';
-            changeEl.className = '';
+        if (!comparableSeries) {
+            changeEl.textContent = 'Kan ikke sammenlignes';
             return;
         }
 
-        const diff = latestPrice - firstPrice;
-        const pct = firstPrice !== 0 ? (diff / firstPrice) * 100 : null;
-        const sign = diff > 0 ? '+' : '';
-        const diffText = `${sign}${diff.toFixed(2).replace('.', ',')} ${!currency || currency.toUpperCase() === 'DKK' ? 'kr.' : currency}`;
-        const pctText = pct !== null ? ` (${sign}${pct.toFixed(1).replace('.', ',')} %)` : '';
+        const prices = entries.map(entry => Number(entry.unitPrice));
 
-        changeEl.textContent = `${diffText}${pctText}`;
-        if (diff > 0) {
+        minEl.textContent = formatPrice(Math.min(...prices), latest.currency
+        );
+
+        maxEl.textContent = formatPrice(Math.max(...prices), latest.currency
+        );
+
+        if (comparison == null) {
+            return;
+        }
+
+        let sign = '';
+
+        if (comparison.status === 'INCREASE') {
+            sign = '+';
             changeEl.className = 'trend-up';
-        } else if (diff < 0) {
+        } else if (comparison.status === 'DECREASE') {
             changeEl.className = 'trend-down';
         } else {
             changeEl.className = 'trend-flat';
         }
+
+        changeEl.textContent = sign + formatPrice(comparison.difference, latest.currency);
+
+        if (comparison.percentage != null) {
+            changeEl.textContent +=
+                ` (${sign}${comparison.percentage.toFixed(2)}%)`;
+        }
     }
 
-    function renderChart(entries) {
+    function renderChart(entries, comparableSeries) {
         const container = document.querySelector('#price-history-chart');
         if (!container) return;
         container.replaceChildren();
+        if (!comparableSeries) {
+
+            const message = document.createElement('p');
+
+            message.className = 'muted chart-empty';
+            message.textContent =
+                'Priserne kan ikke vises i én samlet graf.';
+
+            container.append(message);
+            return;
+        }
 
         if (!entries || entries.length === 0) {
             const empty = document.createElement('p');
@@ -161,7 +182,7 @@
             label.setAttribute('y', (y + 4).toFixed(1));
             label.setAttribute('text-anchor', 'end');
             label.setAttribute('class', 'chart-axis-label');
-            label.textContent = `${value.toFixed(2).replace('.', ',')} kr.`;
+            label.textContent = formatPrice(value, entries[0].currency);
             svg.append(label);
         }
 
@@ -244,7 +265,7 @@
             return;
         }
 
-        entries.forEach((entry, index) => {
+        entries.forEach((entry => {
             const row = tbody.insertRow();
 
             // 1. Fakturadato
@@ -257,6 +278,7 @@
                 link.href = `#invoice-${entry.invoiceId}`;
                 link.textContent = `#${entry.invoiceNumber ?? entry.invoiceId}`;
                 invCell.append(link);
+
             } else {
                 invCell.textContent = entry.invoiceNumber ?? '—';
             }
@@ -272,106 +294,129 @@
 
             // 5. Ændring fra forrige faktura i oversigten
             const changeCell = row.insertCell();
-            if (index === 0) {
+            const comparison = entry.comparison;
+
+            if (comparison == null) {
                 changeCell.textContent = '—';
             } else {
-                const prevPrice = Number(entries[index - 1].unitPrice);
-                const currPrice = Number(entry.unitPrice);
-                const diff = currPrice - prevPrice;
                 const badge = document.createElement('span');
                 badge.classList.add('price-badge');
 
-                if (diff > 0) {
-                    badge.classList.add('increase');
-                    badge.textContent = `▲ +${formatPrice(diff, entry.currency)}`;
-                } else if (diff < 0) {
-                    badge.classList.add('decrease');
-                    badge.textContent = `▼ ${formatPrice(diff, entry.currency)}`;
-                } else {
-                    badge.classList.add('unchanged');
-                    badge.textContent = 'Uændret';
+                switch (comparison.status) {
+
+                    case 'INCREASE':
+                        badge.classList.add('increase');
+                        badge.textContent =
+                            '+' + formatPrice(comparison.difference, entry.currency);
+                        break;
+
+                    case 'DECREASE':
+                        badge.classList.add('decrease');
+                        badge.textContent =
+                            formatPrice(comparison.difference, entry.currency);
+                        break;
+
+                    case 'UNCHANGED':
+                        badge.classList.add('unchanged');
+                        badge.textContent = 'Uændret';
+                        break;
+
+                    case 'NOT_COMPARABLE':
+                        badge.textContent = 'Kan ikke sammenlignes';
+                        break;
+
+                    default:
+                        badge.textContent = '—';
                 }
                 changeCell.append(badge);
             }
 
             // 6. Antal
-            row.insertCell().textContent = formatQuantity(entry.quantity, entry.unit);
-        });
+            row.insertCell().textContent =
+                formatQuantity(entry.quantity, entry.unit);
+
+        }));
     }
 
-    async function loadProductPriceHistory(productId, period = currentPeriod) {
-        currentProductId = productId;
-        currentPeriod = period || 'all';
+            async function loadProductPriceHistory(productId, period = currentPeriod) {
+                currentProductId = productId;
+                currentPeriod = period || 'all';
 
-        setActivePeriodButton(currentPeriod);
-        updateBackLink();
-        setStatus('Indlæser prishistorik…');
+                setActivePeriodButton(currentPeriod);
+                updateBackLink();
+                setStatus('Indlæser prishistorik…');
 
-        const query = currentPeriod && currentPeriod !== 'all'
-            ? `?period=${encodeURIComponent(currentPeriod)}`
-            : '?period=all';
+                const query = currentPeriod && currentPeriod !== 'all'
+                    ? `?period=${encodeURIComponent(currentPeriod)}`
+                    : '?period=all';
 
-        const response = await fetch(`${productApiUrl}/${productId}/price-history${query}`);
+                const response = await fetch(`${productApiUrl}/${productId}/price-history${query}`);
 
-        if (!response.ok) {
-            const err = await response.json().catch(() => null);
-            throw new Error(err?.message || 'Kunne ikke hente prishistorik for varen.');
-        }
+                if (!response.ok) {
+                    const err = await response.json().catch(() => null);
+                    throw new Error(err?.message || 'Kunne ikke hente prishistorik for varen.');
+                }
 
-        const data = await response.json();
+                const data = await response.json();
 
-        // Undgå at opdatere visningen hvis brugeren navigerede væk under hentningen
-        if (location.hash !== `#product-${productId}`) {
-            return;
-        }
+                // Undgå at opdatere visningen hvis brugeren navigerede væk under hentningen
+                if (location.hash !== `#product-${productId}`) {
+                    return;
+                }
 
-        document.querySelector('#product-title').textContent =
-            data.productName ?? `Vare #${productId}`;
+                document.querySelector('#product-title').textContent =
+                    data.productName ?? `Vare #${productId}`;
 
-        document.querySelector('#product-meta').textContent = [
-            data.productNumber ? `Varenr. ${data.productNumber}` : null,
-            data.supplierName
-        ].filter(Boolean).join(' · ');
+                document.querySelector('#product-meta').textContent = [
+                    data.productNumber ? `Varenr. ${data.productNumber}` : null,
+                    data.supplierName
+                ].filter(Boolean).join(' · ');
 
-        const entries = data.priceHistory ?? [];
+                const entries = data.priceHistory ?? [];
 
-        renderStats(entries);
-        renderChart(entries);
-        renderTable(entries);
+                renderStats(
+                    entries,
+                    data.periodComparison,
+                    data.comparableSeries
+                );
 
-        if (entries.length === 0) {
-            setStatus('Ingen registrerede indkøbspriser i den valgte tidsperiode.');
-        } else if (entries.length === 1) {
-            setStatus('Varen har én registreret indkøbspris i den valgte periode.');
-        } else {
-            setStatus(`Viser ${entries.length} indkøbspriser sorteret kronologisk.`);
-        }
-    }
+                renderChart(entries, data.comparableSeries);
+                renderTable(entries);
 
-    function initFilterButtons() {
-        const container = document.querySelector('#price-history-filters');
-        if (!container) return;
+                if (entries.length === 0) {
+                    setStatus('Ingen registrerede indkøbspriser i den valgte tidsperiode.');
+                } else if (entries.length === 1) {
+                    setStatus('Varen har én registreret indkøbspris i den valgte periode.');
+                } else {
+                    setStatus(`Viser ${entries.length} indkøbspriser sorteret kronologisk.`);
+                }
+            }
 
-        container.addEventListener('click', event => {
-            const btn = event.target.closest('button[data-period]');
-            if (!btn || currentProductId === null) return;
+            function initFilterButtons() {
+                const container = document.querySelector('#price-history-filters');
+                if (!container) return;
 
-            const selectedPeriod = btn.dataset.period;
-            loadProductPriceHistory(currentProductId, selectedPeriod).catch(error => {
-                setStatus(error.message || 'Kunne ikke opdatere prishistorik.', true);
-            });
-        });
-    }
+                container.addEventListener('click', event => {
+                    const btn = event.target.closest('button[data-period]');
+                    if (!btn || currentProductId === null) return;
 
-    initFilterButtons();
+                    const selectedPeriod = btn.dataset.period;
+                    loadProductPriceHistory(currentProductId, selectedPeriod).catch(error => {
+                        setStatus(error.message || 'Kunne ikke opdatere prishistorik.', true);
+                    });
+                });
+            }
 
-    window.priceHistory = {
-        loadProductPriceHistory(productId) {
-            currentPeriod = 'all';
-            return loadProductPriceHistory(productId, 'all');
-        },
-        rememberInvoiceHash(hash) {
-            lastInvoiceHash = hash;
-        }
-    };
-})();
+            initFilterButtons();
+
+            window.priceHistory = {
+                loadProductPriceHistory(productId) {
+                    currentPeriod = 'all';
+                    return loadProductPriceHistory(productId, 'all');
+                },
+                rememberInvoiceHash(hash) {
+                    lastInvoiceHash = hash;
+                }
+            };
+        })();
+

@@ -320,11 +320,6 @@ function addInvoice(result) {
     info.textContent =
         `Faktura #${result.invoiceNumber ?? 'ukendt'} · ${result.invoiceDate ?? 'Ukendt dato'}`;
 
-    const note = document.createElement('p');
-
-    note.className = 'muted';
-    note.textContent = 'Prissammenligning afventer';
-
     const view = document.createElement('button');
 
     view.textContent = 'Se faktura';
@@ -369,7 +364,7 @@ function addInvoice(result) {
         }
     };
 
-    card.append(title, info, note, view, remove, feedback);
+    card.append(title, info, view, remove, feedback);
     document.querySelector('#history').append(card);
 }
 
